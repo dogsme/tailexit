@@ -2,7 +2,7 @@
 
 Exit-liquidity risk grades for long-tail Solana markets.
 
-Buying a long-tail token takes seconds. Leaving can take days. TailExit grades
+Know the cost of leaving before you enter. TailExit grades
 how hard the exit is for Solana ecosystem tokens, tokenized stocks (xStocks),
 and Solana meme coins, then checks the token mint on Solana mainnet: who can
 still mint, who can freeze balances, and how much of the supply the largest
@@ -16,6 +16,10 @@ December 2026. Live demo: https://dogsme.github.io/tailexit/
 
 ## What it does
 
+- **Landing summary and preview.** Markets tracked, combined cap and volume,
+  median score, the A-F grade distribution, thinnest exits in days, and one
+  representative market per grade band with its full score breakdown, all
+  computed from the same load as the app.
 - **Markets table.** Fifty markets per universe from CoinGecko categories
   (`solana-ecosystem`, `xstocks-ecosystem`, `solana-meme-coins`), with price,
   market cap, 24h volume, volume-to-market-cap ratio, 7d change, days to exit,

@@ -134,6 +134,7 @@ function renderTable() {
   const body = $("#marketsBody");
   document.querySelectorAll("th.sortable").forEach((th) => {
     const on = th.dataset.sort === state.sortKey;
+    th.setAttribute("aria-sort", on ? (state.sortDir < 0 ? "descending" : "ascending") : "none");
     th.innerHTML = th.textContent.replace(/ [▲▼]$/, "") + (on ? ` <span class="arrow">${state.sortDir < 0 ? "▼" : "▲"}</span>` : "");
   });
   if (!rows.length) {
@@ -144,7 +145,7 @@ function renderTable() {
   }
   body.innerHTML = rows.map((r) => `
     <tr data-id="${esc(r.id)}" tabindex="0" aria-label="${esc(r.name)} report">
-      <td><div class="asset"><img src="${esc(r.image)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <td><div class="asset"><img src="${esc(r.image)}" alt="" loading="lazy" decoding="async" width="28" height="28" onerror="this.style.visibility='hidden'">
         <div><div class="asset-name">${esc(r.name)}</div><div class="asset-sym">${esc(r.symbol)}${r.market_cap_rank ? " · rank " + r.market_cap_rank : ""}</div></div></div></td>
       <td class="num">${fmtPrice(r.current_price)}</td>
       <td class="num">${fmtUSD(r.market_cap)}</td>
@@ -161,19 +162,108 @@ function renderTable() {
   });
   body.querySelectorAll("[data-watch]").forEach((btn) => btn.addEventListener("click", () => toggleWatch(btn.dataset.watch)));
 }
-function renderHero() {
+const CAT_LABELS = { "solana-ecosystem": "Solana ecosystem", "xstocks-ecosystem": "Tokenized stocks", "solana-meme-coins": "Solana meme" };
+const GRADE_COLORS = { A: "#0B6B4F", B: "#4E8A6D", C: "#C99A2C", D: "#C96A2C", E: "#B3261E", F: "#6E1410" };
+function uniqueRows() {
   const seen = new Map();
   for (const cat of CATEGORIES) for (const r of state.data[cat] || []) seen.set(r.id, enrich(r));
-  const rows = [...seen.values()];
+  return [...seen.values()];
+}
+const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+const daysFor = (r, usd) => (r.total_volume > 0 ? usd / (r.total_volume * 0.10) : Infinity);
+const fmtDays = (d) => (!isFinite(d) ? "no volume" : d < 0.01 ? "<0.01" : d.toFixed(d < 1 ? 2 : 1));
+
+function renderHero() {
+  const rows = uniqueRows();
   if (!rows.length) return;
   $("#statMarkets").textContent = rows.length;
   $("#statMcap").textContent = fmtUSD(rows.reduce((s, r) => s + (r.market_cap || 0), 0));
   $("#statVolume").textContent = fmtUSD(rows.reduce((s, r) => s + (r.total_volume || 0), 0));
+  $("#statMedian").textContent = median(rows.map((r) => r.score)) + " / 100";
   const weak = rows.filter((r) => r.score < 65).length;
   $("#statWeak").textContent = weak + " of " + rows.length;
+  $("#statUpdated").textContent = state.source === "snapshot"
+    ? "Snapshot, " + state.fetchedAt.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+    : "Updated " + state.fetchedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const counts = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
+  rows.forEach((r) => counts[r.grade]++);
+  $("#distBar").innerHTML = Object.entries(counts).filter(([, n]) => n > 0).map(([g, n]) =>
+    `<span style="width:${(n / rows.length) * 100}%;background:${GRADE_COLORS[g]}" title="Grade ${g}: ${n}"></span>`).join("");
+  $("#distBar").setAttribute("aria-label",
+    "Grade distribution: " + Object.entries(counts).map(([g, n]) => `${n} graded ${g}`).join(", "));
+  $("#distLegend").innerHTML = Object.entries(counts).map(([g, n]) =>
+    `<span><i style="background:${GRADE_COLORS[g]}"></i>${g} ${n}</span>`).join("");
   const worst = [...rows].filter((r) => r.market_cap > 1e6).sort((a, b) => a.score - b.score).slice(0, 5);
   $("#worstList").innerHTML = worst.map((r) =>
-    `<li><span>${esc(r.name)} <span class="asset-sym">${esc(r.symbol)}</span></span><span class="mono">${r.grade} · ${r.score}</span></li>`).join("");
+    `<li><button type="button" class="worst-link" data-open-report="${esc(r.id)}">${esc(r.name)} <span class="asset-sym">${esc(r.symbol)}</span></button><span class="mono">${fmtDays(daysFor(r, 10000))}d · <span class="grade grade-${r.grade.toLowerCase()} grade-sm">${r.grade}</span> ${r.score}</span></li>`).join("");
+  bindReportLinks($("#worstList"));
+  renderPreview(rows);
+  renderUniverses();
+}
+function bindReportLinks(root) {
+  root.querySelectorAll("[data-open-report]").forEach((el) => el.addEventListener("click", () => {
+    location.hash = "#/app";
+    setTimeout(() => openDrawer(el.dataset.openReport), 60);
+  }));
+}
+function breakdownHtml(r) {
+  const part = (label, pts, max) => `<div class="weight-row"><span>${label}</span><span class="weight-bar"><i style="width:${(pts / max) * 100}%"></i></span><span class="mono">${pts.toFixed(1)} / ${max}</span></div>`;
+  return `<div class="breakdown-head"><div><div class="asset-name">${esc(r.name)}</div><div class="asset-sym">${esc(r.symbol)} · ${fmtUSD(r.market_cap)} mcap · ${fmtUSD(r.total_volume)} 24h vol</div></div>
+    <span class="grade grade-${r.grade.toLowerCase()}">${r.grade}</span></div>
+    <p class="breakdown-score mono">${r.score} <span class="muted">/ 100</span></p>
+    ${part("Volume / market cap", r.parts.volPts, 40)}
+    ${part("Market cap size", r.parts.mcapPts, 25)}
+    ${part("7-day stability", r.parts.stabPts, 20)}
+    ${part("Distance from ATH", r.parts.athPts, 15)}
+    <p class="small muted">Exiting $10,000 at 10% of daily volume takes about ${fmtDays(daysFor(r, 10000))} days, before price impact.</p>
+    <button type="button" class="btn btn-ghost btn-sm" data-open-report="${esc(r.id)}">Open full report</button>`;
+}
+function renderPreview(rows) {
+  /* One representative per grade band: the median-scoring market in each. */
+  const picks = ["A", "B", "C", "D", "E", "F"].map((g) => {
+    const band = rows.filter((r) => r.grade === g).sort((a, b) => a.score - b.score);
+    return band.length ? band[Math.floor(band.length / 2)] : null;
+  }).filter(Boolean);
+  const body = $("#previewBody");
+  body.innerHTML = picks.map((r, i) => `<tr data-preview="${esc(r.id)}" tabindex="0" class="${i === 0 ? "is-selected" : ""}" aria-label="Show score breakdown for ${esc(r.name)}">
+      <td><div class="asset"><img src="${esc(r.image)}" alt="" loading="lazy" decoding="async" width="28" height="28" onerror="this.style.visibility='hidden'">
+        <div><div class="asset-name">${esc(r.name)}</div><div class="asset-sym">${esc(r.symbol)}</div></div></div></td>
+      <td class="num">${(r.volRatio * 100).toFixed(2)}%</td>
+      <td class="num">${fmtDays(daysFor(r, 10000))}</td>
+      <td class="num"><span class="grade grade-${r.grade.toLowerCase()}">${r.grade}</span><span class="score-sub">${r.score} / 100</span></td></tr>`).join("");
+  const show = (r, tr) => {
+    body.querySelectorAll("tr").forEach((x) => x.classList.toggle("is-selected", x === tr));
+    $("#breakdownBody").innerHTML = breakdownHtml(r);
+    bindReportLinks($("#breakdownBody"));
+  };
+  body.querySelectorAll("tr[data-preview]").forEach((tr, i) => {
+    tr.addEventListener("click", () => show(picks[i], tr));
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(picks[i], tr); } });
+  });
+  if (picks.length) show(picks[Math.min(2, picks.length - 1)], body.querySelectorAll("tr")[Math.min(2, picks.length - 1)]);
+}
+function renderUniverses() {
+  $("#universeGrid").innerHTML = CATEGORIES.map((cat) => {
+    const rows = (state.data[cat] || []).map(enrich);
+    if (!rows.length) return "";
+    const weak = rows.filter((r) => r.score < 65).length;
+    const thinnest = [...rows].filter((r) => r.market_cap > 1e6).sort((a, b) => a.score - b.score)[0];
+    return `<div class="card universe">
+      <h3>${CAT_LABELS[cat]}</h3>
+      <dl class="universe-stats">
+        <div><dt>Markets</dt><dd class="mono">${rows.length}</dd></div>
+        <div><dt>Median score</dt><dd class="mono">${median(rows.map((r) => r.score))} / 100</dd></div>
+        <div><dt>Graded C or worse</dt><dd class="mono">${weak} of ${rows.length}</dd></div>
+        <div><dt>24h volume</dt><dd class="mono">${fmtUSD(rows.reduce((s, r) => s + (r.total_volume || 0), 0))}</dd></div>
+      </dl>
+      ${thinnest ? `<p class="small muted">Thinnest exit: ${esc(thinnest.name)} <span class="asset-sym">${esc(thinnest.symbol)}</span>, grade ${thinnest.grade} (${thinnest.score}).</p>` : ""}
+      <button type="button" class="btn btn-ghost btn-sm" data-goto-cat="${cat}">Open in app</button>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-goto-cat]").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelector(`.tab[data-cat="${btn.dataset.gotoCat}"]`)?.click();
+    location.hash = "#/app";
+  }));
 }
 function renderAll() {
   $("#watchCount").textContent = state.watchlist.size;
@@ -233,8 +323,10 @@ async function openDrawer(id) {
       <h3>Solana mint</h3>
       <div id="drawerMint"><p class="muted">Looking up the mint address on CoinGecko, then reading it on Solana.</p></div>
     </section>`;
+  state.lastFocus = document.activeElement;
   $("#drawer").hidden = false;
   document.body.style.overflow = "hidden";
+  $("#drawerClose").focus();
   try {
     let mint = state.mintCache[id];
     if (mint === undefined) {
@@ -256,7 +348,7 @@ async function openDrawer(id) {
       : "Mint details could not be loaded right now. The market grade above is unaffected."}</p>`;
   }
 }
-function closeDrawer() { $("#drawer").hidden = true; document.body.style.overflow = ""; }
+function closeDrawer() { const was = !$("#drawer").hidden; $("#drawer").hidden = true; document.body.style.overflow = ""; if (was && state.lastFocus?.focus) state.lastFocus.focus(); }
 
 /* ---------- Solana RPC ---------- */
 async function rpc(method, params) {
@@ -388,11 +480,15 @@ document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click",
   state.activeCat = tab.dataset.cat;
   renderTable();
 }));
-document.querySelectorAll("th.sortable").forEach((th) => th.addEventListener("click", () => {
+document.querySelectorAll("th.sortable").forEach((th) => {
+  th.tabIndex = 0; th.setAttribute("role", "button"); th.setAttribute("scope", "col");
+  th.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); th.click(); } });
+  th.addEventListener("click", () => {
   if (state.sortKey === th.dataset.sort) state.sortDir *= -1;
   else { state.sortKey = th.dataset.sort; state.sortDir = -1; }
   renderTable();
-}));
+  });
+});
 $("#searchInput").addEventListener("input", (e) => { state.search = e.target.value; renderTable(); });
 $("#positionInput").addEventListener("input", renderTable);
 $("#participationSelect").addEventListener("change", renderTable);
@@ -452,10 +548,14 @@ function route() {
   const key = raw.startsWith("#/") ? raw.slice(1) : raw;
   const page = PAGES[key] || "home";
   document.querySelectorAll(".page").forEach((el) => { el.hidden = el.dataset.page !== page; });
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("is-active", a.dataset.nav === page));
+  document.querySelectorAll("[data-nav]").forEach((a) => { const on = a.dataset.nav === page; a.classList.toggle("is-active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   document.title = PAGE_TITLES[page];
   closeDrawer();
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
 route();
+
+document.querySelectorAll("[data-doclink]").forEach((a) => a.addEventListener("click", () => {
+  setTimeout(() => document.getElementById(a.dataset.doclink)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+}));

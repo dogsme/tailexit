@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TailExit: exit-liquidity risk for long-tail Solana markets</title>
 <meta name="description" content="TailExit grades how hard it is to exit a long-tail Solana token or tokenized stock, using CoinGecko market data and Solana onchain mint checks.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TailExit: exit-liquidity risk for long-tail Solana markets">
+<meta property="og:description" content="Exit grades A to F for Solana ecosystem tokens and tokenized stocks, computed from CoinGecko market data and checked against the mint on Solana.">
+<meta property="og:url" content="https://dogsme.github.io/tailexit/">
+<meta property="og:image" content="https://dogsme.github.io/tailexit/assets/screenshot-landing.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TailExit: exit-liquidity risk for long-tail Solana markets">
+<meta name="twitter:description" content="Buying a long-tail token takes seconds. Leaving can take days. Grade the exit before you enter.">
+<meta name="twitter:image" content="https://dogsme.github.io/tailexit/assets/screenshot-landing.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314181A'/%3E%3Cpath d='M8 10h16M8 16h10M8 22h6' stroke='%23F7F7F5' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <header class="topbar">
@@ -33,7 +42,7 @@
   <div class="page" data-page="home">
   <section class="hero">
     <div class="hero-copy">
-      <p class="eyebrow">Long Tail hackathon entry, Analytics track</p>
+      <p class="eyebrow">Exit-liquidity risk analytics</p>
       <h1>Buying a long-tail token takes seconds. Leaving can take days.</h1>
       <p class="lede">TailExit grades exit liquidity for Solana ecosystem tokens and tokenized stocks. Every grade is computed in your browser from CoinGecko market data, then checked against the token mint on Solana: who can still mint, who can freeze, and how concentrated the largest accounts are.</p>
       <div class="hero-actions">
@@ -67,8 +76,8 @@
   <section id="markets" class="app">
     <div class="app-head">
       <div>
-        <h2>Markets</h2>
-        <p id="appSub" class="muted">Exit grades for the long tail. Click a row for the full report.</p>
+        <p class="eyebrow">App</p><h2>Markets</h2>
+        <p id="appSub" class="muted">Exit grades for long-tail markets. Click a row for the full report.</p>
       </div>
       <div class="app-tools">
         <label class="field"><span>Position size (USD)</span>
@@ -193,7 +202,7 @@
 
   <div class="page" data-page="docs" hidden>
   <section id="docs" class="section">
-    <h2>Docs</h2>
+    <p class="eyebrow">Docs</p><h2>Data, method, and limits</h2>
     <div class="docs-grid">
       <div class="card"><h3>Data sources</h3><p>CoinGecko API <span class="mono">/coins/markets</span> by category, <span class="mono">/coins/{id}</span> for the Solana mint address. Solana JSON-RPC mainnet-beta for mint and balance reads. Full endpoint list in the <a href="https://github.com/dogsme/tailexit#how-coingecko-api-is-used">README</a>.</p></div>
       <div class="card"><h3>When data is stale</h3><p>If CoinGecko rate-limits the public endpoints, TailExit falls back to a snapshot captured from the same API and labels it with its capture time. It never invents numbers to fill a gap.</p></div>
@@ -205,24 +214,24 @@
 
   <div class="page" data-page="roadmap" hidden>
   <section id="roadmap" class="section">
-    <h2>Roadmap</h2>
+    <p class="eyebrow">Roadmap</p><h2>Where TailExit goes next</h2>
     <ol class="roadmap">
       <li><span class="mono muted">Now</span><div><h3>Exit grades and mint checks</h3><p>Three CoinGecko universes, position sizing, watchlist, CSV export, read-only wallet.</p></div></li>
       <li><span class="mono muted">Next</span><div><h3>Pool-level depth</h3><p>CoinGecko onchain endpoints for Solana pool reserves, so days-to-exit uses executable depth instead of reported volume.</p></div></li>
       <li><span class="mono muted">Later</span><div><h3>Alerts and portfolio view</h3><p>Watch a wallet's actual holdings, grade the whole book, alert when a grade drops two bands.</p></div></li>
     </ol>
-    <p class="small muted">Roadmap items are intentions, not commitments. Nothing here has users, revenue, or traction to report yet.</p>
+    <p class="small muted">Roadmap items are intentions, not commitments.</p>
   </section>
 
   </div>
 
   <div class="page" data-page="faq" hidden>
   <section id="faq" class="section">
-    <h2>FAQ</h2>
+    <p class="eyebrow">FAQ</p><h2>Common questions</h2>
     <details><summary>Do I need a wallet or an API key?</summary><p>No. The table, grades, sizing, and mint checks work with neither. A key only raises CoinGecko rate limits. A wallet only adds your SOL balance and message signing.</p></details>
     <details><summary>Can TailExit move my funds?</summary><p>No. There is no transaction code in this app. The only signature it can request is a plain-text message attesting to your watchlist, which authorizes nothing onchain.</p></details>
     <details><summary>Why does a token I like grade badly?</summary><p>Usually volume. If daily volume is 0.2% of market cap, a position worth 1% of market cap needs five days at full participation, and far longer at a sane rate. The grade is about the exit, not the project.</p></details>
-    <details><summary>Where do the numbers come from?</summary><p>CoinGecko market data, refreshed on load and on demand, with the fetch time shown in the header. Mint data comes from Solana mainnet RPC at click time. Attribution and endpoints are in the README.</p></details>
+    <details><summary>Where do the numbers come from?</summary><p>CoinGecko market data, refreshed on load and on demand. Mint data comes from Solana mainnet RPC at click time. Attribution and endpoints are in the README.</p></details>
   </section>
   </div>
 </main>
@@ -231,7 +240,7 @@
   <div class="footer-grid">
     <div>
       <p class="brand-name">TailExit</p>
-      <p class="muted small">Built for the Long Tail hackathon by CoinGecko API and Superteam, Analytics track. Solo build, December 2026.</p>
+      <p class="muted small">Exit-liquidity grades for long-tail Solana markets and tokenized stocks. Read-only, computed in your browser.</p>
     </div>
     <div>
       <p class="footer-head">Project</p>
@@ -246,7 +255,6 @@
       <p class="footer-head">Data</p>
       <a href="https://www.coingecko.com/en/api">CoinGecko API</a>
       <a href="https://solana.com/docs/rpc">Solana RPC docs</a>
-      <a href="https://superteam.fun/earn/hackathon/long-tail">Long Tail hackathon</a>
     </div>
   </div>
   <p class="small-print">Small print: TailExit is an analytics screen. Grades are computed from public market data with the formula published above and will be wrong whenever the underlying volume is wrong, wash-traded, or stale. Nothing on this page is investment advice, a recommendation, or a promise about any token. Verify mint authorities and pool depth yourself before sizing a position you cannot exit.</p>
@@ -281,6 +289,6 @@
   route();
 })();
 </script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

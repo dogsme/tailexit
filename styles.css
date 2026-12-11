@@ -419,3 +419,27 @@ details p{color:var(--parch-2);margin-top:8px;max-width:75ch}
   .hazard-seg.he{min-height:100px}.hazard-seg.hf{min-height:112px}
   .section-head h2{font-size:34px}
 }
+
+/* Layout balance pass 2026-12-12 */
+html,body{overflow-x:clip}
+:root{--faint:#A7BDB0}
+.brand-sub{font-size:11px}.stat .l,.panel-sub,.field label,th{font-size:11.5px}
+.eyebrow{font-size:12px}.hazard-cap{font-size:12px}.panel-foot{font-size:13px}
+.topnav a,.docs-nav a,footer a{display:inline-flex;align-items:center;min-height:44px}
+.btn-sm{min-height:44px}.tabs button{min-height:44px}
+input,select{font-size:16px;min-height:44px}
+.hazard-seg{display:flex;flex-direction:column;justify-content:flex-end}
+@media(max-width:960px){
+ .hero{overflow:hidden}.radar{opacity:.32}
+ .hero-copy,.hero-panel{position:relative;z-index:2;background:rgba(4,26,28,.72);backdrop-filter:blur(3px);border-radius:10px;padding:16px}
+ .hazard-seg span{display:block;font-size:11px;line-height:1.25}
+ .params{display:block;overflow-x:auto}
+ td:first-child{white-space:normal}
+ .topbar-actions .btn:not(.btn-primary){display:none}
+}
+@media(min-width:961px){
+ .universe-card,.strip-item{transform:none!important;margin-top:0!important}
+ .hero{min-height:auto}.hero-panel{margin-top:6svh}
+ .hazard-seg.ha{min-height:64px}.hazard-seg.hb{min-height:76px}.hazard-seg.hc{min-height:88px}
+ .hazard-seg.hd{min-height:100px}.hazard-seg.he{min-height:112px}.hazard-seg.hf{min-height:124px}
+}

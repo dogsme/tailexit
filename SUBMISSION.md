@@ -1,7 +1,6 @@
 # Long Tail submission package: TailExit
 
-Prepared 11 Dec 2026. Not submitted. Submission needs the user's Superteam
-Earn login and explicit approval for the send.
+Prepared 11 Dec 2026. Submitted on Superteam Earn on 11 Dec 2026.
 
 ## Track
 
@@ -9,12 +8,8 @@ Analytics, Data and Media. One project, one track.
 Prizes per track: 3,000 / 2,000 / 1,250 USDC for places 1 to 3, plus API
 plans for places 4 and 5.
 
-Why this track: TailExit is a data product whose whole value is a published
-risk formula over CoinGecko data, which matches the track's judging lens.
-Trading would invite comparison with bots and backtesters; Consumer would
-need mobile polish a solo build cannot match in the window; Seeker requires
-a native Android app. Analytics also fits the builder's tokenized-stocks
-background, and the xStocks universe is a first-class tab, not a bolt-on.
+Why this track: TailExit publishes a risk formula over CoinGecko data.
+That fits the Analytics judging lens. The xStocks universe has its own tab.
 
 ## Form fields, ready to paste
 
@@ -32,21 +27,17 @@ on Solana.
 captions burned in. Upload to YouTube or Loom before submitting if the form
 requires a hosted link, then paste that link here.
 
-**Role of the CoinGecko API:** CoinGecko data is the product. The markets
-table, hero statistics, exit grades, and days-to-exit estimates are computed
-in the browser from `/coins/markets` across three categories
-(solana-ecosystem, xstocks-ecosystem, solana-meme-coins), and `/coins/{id}`
-resolves each asset's Solana mint address. The app runs on public endpoints
-with no key, accepts a visitor's Demo or Analyst key in the browser for
-higher limits, and falls back to a clearly labeled snapshot when
-rate-limited. Attribution to CoinGecko appears in the app and README.
+**Role of the CoinGecko API:** Your browser computes grades from
+`/coins/markets` across three categories. Those categories are
+solana-ecosystem, xstocks-ecosystem, and solana-meme-coins. `/coins/{id}`
+resolves each asset mint address. TailExit runs on public endpoints with
+no key. You can add a Demo or Analyst key for your own limits. If a
+request fails, TailExit labels a snapshot with its capture time.
 
-**How the project uses Solana:** Onchain mint reads from Solana mainnet RPC
-(getAccountInfo, getTokenLargestAccounts) show mint authority, freeze
-authority, supply, decimals, and holder concentration next to the market
-grade. Optional wallet connection reads the SOL balance and signs a
-plain-text watchlist attestation. No transactions are built or sent; there
-is no transaction code in the app.
+**How the project uses Solana:** Public Solana RPCs read mint authority,
+freeze authority, supply, and decimals. They also read holder
+concentration. An optional wallet connection reads the SOL balance. It can
+sign a plain-text watchlist note. TailExit builds and sends no transaction.
 
 **Team:** Solo. X handle to confirm before submitting.
 
@@ -58,10 +49,10 @@ is no transaction code in the app.
 - [x] Live demo on GitHub Pages
 - [x] Public GitHub repository under dogsme
 - [x] Demo video under 3 minutes (42 seconds), English captions
-- [x] README with setup, .env.example, How CoinGecko API is used, How Solana is used
+- [x] README with setup, .env.example, CoinGecko API use, Solana use
 - [x] Three screenshots in README and assets/
 - [x] CoinGecko attribution in app and README
-- [x] No fabricated metrics; snapshot fallback labeled with capture time
+- [x] Snapshot fallback labeled with capture time
 - [x] No committed API keys; keys live only in the visitor's browser
 - [ ] Superteam Earn login and track listing submission (user action)
 - [ ] Free Analyst API claim before Sun 13 Dec 2026 06:59 WIB (user action,

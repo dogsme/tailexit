@@ -24,6 +24,7 @@ const state = {
   watchlist: new Set(JSON.parse(localStorage.getItem("tailexit.watchlist") || "[]")),
   wallet: null,
   mintCache: {},       // coin id -> mint address | null
+  drawerSeq: 0,
 };
 
 const fmtUSD = (v) => {
@@ -78,7 +79,9 @@ function cgConfig() {
 }
 async function cgFetch(path) {
   const { base, headers } = cgConfig();
-  const res = await fetch(base + path, { headers });
+  let res;
+  try { res = await fetch(base + path, { headers, signal: AbortSignal.timeout(12000) }); }
+  catch (err) { throw new Error(err?.name === "TimeoutError" ? "CoinGecko request timed out after 12 seconds" : "CoinGecko request failed"); }
   if (!res.ok) throw new Error("CoinGecko HTTP " + res.status);
   return res.json();
 }
@@ -94,9 +97,9 @@ async function loadMarkets() {
     hideBanner();
   } catch (err) {
     try {
-      const snap = await (await fetch("snapshot.json")).json();
+      const snapRes = await fetch("snapshot.json", { signal: AbortSignal.timeout(12000) }); if (!snapRes.ok) throw new Error("Snapshot HTTP " + snapRes.status); const snap = await snapRes.json();
       state.data = snap.categories; state.source = "snapshot"; state.fetchedAt = new Date(snap.captured_at);
-      showBanner(`CoinGecko public endpoints are rate-limiting this browser (${esc(err.message)}). Showing a snapshot captured from the same API on ${state.fetchedAt.toLocaleString()}. Add a free Demo key below, or wait a minute and refresh.`);
+      showBanner(`${/429/.test(err.message) ? "CoinGecko returned HTTP 429, a rate limit." : "The CoinGecko request failed (" + esc(err.message) + ")."} TailExit is showing a snapshot from the same API, captured ${state.fetchedAt.toLocaleString()}. Add a Demo key in the app, or refresh later.`);
     } catch {
       $("#marketsBody").innerHTML = `<tr><td colspan="9" class="empty">Could not load market data (${esc(err.message)}). Check your connection and refresh.</td></tr>`;
       $("#refreshBtn").disabled = false;
@@ -169,7 +172,8 @@ function uniqueRows() {
   for (const cat of CATEGORIES) for (const r of state.data[cat] || []) seen.set(r.id, enrich(r));
   return [...seen.values()];
 }
-const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+const median = (xs) => { const s = [...xs].sort((a, b) => a - b); if (!s.length) return 0; const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const fmtMedian = (xs) => { const v = median(xs); return (Number.isInteger(v) ? String(v) : v.toFixed(1)) + " / 100"; };
 const daysFor = (r, usd) => (r.total_volume > 0 ? usd / (r.total_volume * 0.10) : Infinity);
 const fmtDays = (d) => (!isFinite(d) ? "no volume" : d < 0.01 ? "<0.01" : d.toFixed(d < 1 ? 2 : 1));
 
@@ -179,7 +183,7 @@ function renderHero() {
   $("#statMarkets").textContent = rows.length;
   $("#statMcap").textContent = fmtUSD(rows.reduce((s, r) => s + (r.market_cap || 0), 0));
   $("#statVolume").textContent = fmtUSD(rows.reduce((s, r) => s + (r.total_volume || 0), 0));
-  $("#statMedian").textContent = median(rows.map((r) => r.score)) + " / 100";
+  $("#statMedian").textContent = fmtMedian(rows.map((r) => r.score));
   const weak = rows.filter((r) => r.score < 65).length;
   $("#statWeak").textContent = weak + " of " + rows.length;
   $("#statUpdated").textContent = state.source === "snapshot"
@@ -215,16 +219,17 @@ function breakdownHtml(r) {
     ${part("Market cap size", r.parts.mcapPts, 25)}
     ${part("7-day stability", r.parts.stabPts, 20)}
     ${part("Distance from ATH", r.parts.athPts, 15)}
-    <p class="small muted">Exiting $10,000 at 10% of daily volume takes about ${fmtDays(daysFor(r, 10000))} days, before price impact.</p>
+    <p class="small muted">A $10,000 exit at 10% of daily volume takes about ${fmtDays(daysFor(r, 10000))} days. Price impact can lengthen it.</p>
     <button type="button" class="btn btn-ghost btn-sm" data-open-report="${esc(r.id)}">Open full report</button>`;
 }
 function renderPreview(rows) {
-  /* One representative per grade band: the median-scoring market in each. */
+  /* One market per grade band present: the middle market by score in each band. */
   const picks = ["A", "B", "C", "D", "E", "F"].map((g) => {
     const band = rows.filter((r) => r.grade === g).sort((a, b) => a.score - b.score);
     return band.length ? band[Math.floor(band.length / 2)] : null;
   }).filter(Boolean);
   const body = $("#previewBody");
+  if (!picks.length) { body.innerHTML = `<tr><td colspan="4" class="empty">No grade bands in the current load.</td></tr>`; $("#breakdownBody").innerHTML = `<p class="muted">Load markets to see a breakdown.</p>`; return; }
   body.innerHTML = picks.map((r, i) => `<tr data-preview="${esc(r.id)}" tabindex="0" class="${i === 0 ? "is-selected" : ""}" aria-label="Show score breakdown for ${esc(r.name)}">
       <td><div class="asset"><img src="${esc(r.image)}" alt="" loading="lazy" decoding="async" width="28" height="28" onerror="this.style.visibility='hidden'">
         <div><div class="asset-name">${esc(r.name)}</div><div class="asset-sym">${esc(r.symbol)}</div></div></div></td>
@@ -252,11 +257,11 @@ function renderUniverses() {
       <h3>${CAT_LABELS[cat]}</h3>
       <dl class="universe-stats">
         <div><dt>Markets</dt><dd class="mono">${rows.length}</dd></div>
-        <div><dt>Median score</dt><dd class="mono">${median(rows.map((r) => r.score))} / 100</dd></div>
+        <div><dt>Median score</dt><dd class="mono">${fmtMedian(rows.map((r) => r.score))}</dd></div>
         <div><dt>Graded C or worse</dt><dd class="mono">${weak} of ${rows.length}</dd></div>
         <div><dt>24h volume</dt><dd class="mono">${fmtUSD(rows.reduce((s, r) => s + (r.total_volume || 0), 0))}</dd></div>
       </dl>
-      ${thinnest ? `<p class="small muted">Thinnest exit: ${esc(thinnest.name)} <span class="asset-sym">${esc(thinnest.symbol)}</span>, grade ${thinnest.grade} (${thinnest.score}).</p>` : ""}
+      ${thinnest ? `<p class="small muted">Thinnest exit over $1M cap: ${esc(thinnest.name)} <span class="asset-sym">${esc(thinnest.symbol)}</span>, grade ${thinnest.grade} (${thinnest.score}).</p>` : ""}
       <button type="button" class="btn btn-ghost btn-sm" data-goto-cat="${cat}">Open in app</button>
     </div>`;
   }).join("");
@@ -286,6 +291,7 @@ function findRow(id) {
 async function openDrawer(id) {
   const r = findRow(id);
   if (!r) return;
+  const seq = ++state.drawerSeq;
   const share = r.total_volume > 0 ? (position() / r.total_volume) * 100 : Infinity;
   const bad = r.daysToExit > 7;
   $("#drawerBody").innerHTML = `
@@ -308,7 +314,7 @@ async function openDrawer(id) {
       <strong>${isFinite(r.daysToExit) ? r.daysToExit.toFixed(1) + " days" : "an unbounded time"}</strong> to leave,
       before any price impact.</p>
       <div class="exit-bar ${bad ? "is-bad" : ""}"><div style="width:${Math.min(100, (r.daysToExit / 14) * 100)}%"></div></div>
-      <p class="small muted">Bar scaled to 14 days. ${bad ? "This is a position you marry, not trade." : "Manageable at this size, if volume holds."}</p>
+      <p class="small muted">Bar scaled to 14 days. ${bad ? "A sale at this size would take over a week at the chosen rate." : "This size fits recent volume at the chosen rate."}</p>
     </section>
     <section>
       <h3>Score breakdown</h3>
@@ -334,21 +340,22 @@ async function openDrawer(id) {
       mint = coin.platforms?.solana || null;
       state.mintCache[id] = mint;
     }
+    if (seq !== state.drawerSeq || $("#drawer").hidden) return;
     const box = $("#drawerMint");
     if (!box) return;
-    if (!mint) { box.innerHTML = `<p class="muted">CoinGecko lists no Solana mint for this asset. It may be native, wrapped elsewhere, or tracked offchain.</p>`; return; }
+    if (!mint) { box.innerHTML = `<p class="muted">CoinGecko lists no Solana mint for this asset. Check the asset page on CoinGecko for its platform data.</p>`; return; }
     box.innerHTML = `<p class="mono small">${esc(mint)}</p><div id="drawerMintResult"><p class="muted">Reading mint account from Solana mainnet.</p></div>`;
     const info = await checkMint(mint);
+    if (seq !== state.drawerSeq || $("#drawer").hidden) return;
     const target = $("#drawerMintResult");
     if (target) target.innerHTML = mintHtml(info);
   } catch (err) {
+    if (seq !== state.drawerSeq || $("#drawer").hidden) return;
     const box = $("#drawerMint");
-    if (box) box.innerHTML = `<p class="muted">${rpcBusy(err)
-      ? "Solana public RPCs are refusing reads right now, so mint authorities could not be checked. The market grade above is unaffected. Try again in a minute."
-      : "Mint details could not be loaded right now. The market grade above is unaffected."}</p>`;
+    if (box) box.innerHTML = `<p class="muted">Mint details failed to load (${esc(err.message || "request failed")}). The market grade still uses CoinGecko data. Try again later.</p>`;
   }
 }
-function closeDrawer() { const was = !$("#drawer").hidden; $("#drawer").hidden = true; document.body.style.overflow = ""; if (was && state.lastFocus?.focus) state.lastFocus.focus(); }
+function closeDrawer() { state.drawerSeq++; const was = !$("#drawer").hidden; $("#drawer").hidden = true; document.body.style.overflow = ""; if (was && state.lastFocus?.focus) state.lastFocus.focus(); }
 
 /* ---------- Solana RPC ---------- */
 async function rpc(method, params) {
@@ -384,10 +391,10 @@ async function checkMint(address) {
   try {
     const res = await rpc("getTokenLargestAccounts", [address]);
     const supply = Number(m.supply) / 10 ** m.decimals;
-    largest = res.value.map((a) => ({ address: a.address, amount: a.uiAmount, share: supply > 0 ? (a.uiAmount / supply) * 100 : 0 }));
+    largest = (res.value || []).map((a) => { const amount = a.uiAmount != null ? Number(a.uiAmount) : Number(a.uiAmountString); return { address: a.address, amount, share: supply > 0 && isFinite(amount) ? (amount / supply) * 100 : NaN }; }).filter((a) => isFinite(a.share));
   } catch (e) { largestError = e.message; }
   return { address, slot: info.context.slot, decimals: m.decimals,
-           supply: Number(m.supply) / 10 ** m.decimals,
+           supply: isFinite(Number(m.supply) / 10 ** m.decimals) ? Number(m.supply) / 10 ** m.decimals : 0,
            mintAuthority: m.mintAuthority, freezeAuthority: m.freezeAuthority, largest, largestError };
 }
 function mintHtml(info) {
@@ -395,7 +402,7 @@ function mintHtml(info) {
     ? `<span class="flag flag-warn">${warnText}</span>`
     : `<span class="flag flag-ok">revoked</span>`;
   let largest = "";
-  if (info.largest) {
+  if (info.largest && info.largest.length) {
     const top5 = info.largest.slice(0, 5).reduce((s, a) => s + a.share, 0);
     largest = `<div class="row"><span class="k">Top 5 accounts hold</span><span class="v">${top5.toFixed(1)}% of supply</span></div>` +
       info.largest.slice(0, 5).map((a) =>
@@ -421,7 +428,7 @@ async function connectWallet() {
   const btn = $("#walletBtn");
   const provider = solanaProvider();
   if (!provider) {
-    $("#walletBox").innerHTML = `<p>No Solana wallet found in this browser. Install Phantom or another Solana wallet, or keep using TailExit without one. Nothing here requires a wallet.</p>`;
+    $("#walletBox").innerHTML = `<p>No Solana wallet found in this browser. Install Phantom or another Solana wallet if you want the balance view. Grades and mint checks work without one.</p>`;
     location.hash = "#/app"; document.querySelector("#walletTitle").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
@@ -432,10 +439,14 @@ async function connectWallet() {
     btn.textContent = state.wallet.slice(0, 4) + "…" + state.wallet.slice(-4);
     $("#signBtn").disabled = false;
     $("#walletBox").innerHTML = `<p class="muted">Connected. Reading SOL balance from mainnet.</p>`;
-    const bal = await rpc("getBalance", [state.wallet]);
-    $("#walletBox").innerHTML = `<div class="row"><span class="k">Address</span><span class="v small">${esc(state.wallet)}</span></div>
-      <div class="row"><span class="k">SOL balance</span><span class="v">${(bal.value / 1e9).toFixed(4)} SOL</span></div>
-      <div class="row"><span class="k">Permissions granted</span><span class="v">none, read-only</span></div>`;
+    try {
+      const bal = await rpc("getBalance", [state.wallet]);
+      $("#walletBox").innerHTML = `<div class="row"><span class="k">Address</span><span class="v small">${esc(state.wallet)}</span></div>
+        <div class="row"><span class="k">SOL balance</span><span class="v">${(bal.value / 1e9).toFixed(4)} SOL</span></div>
+        <div class="row"><span class="k">Permissions granted</span><span class="v">none, read-only</span></div>`;
+    } catch (balErr) {
+      $("#walletBox").innerHTML = `<div class="row"><span class="k">Address</span><span class="v small">${esc(state.wallet)}</span></div><p>Wallet connected. The balance read failed (${esc(balErr.message || "RPC error")}). Try again later.</p>`;
+    }
   } catch (err) {
     btn.textContent = "Connect wallet";
     $("#walletBox").innerHTML = `<p>Connection was not completed (${esc(err.message || "rejected")}). TailExit works without a wallet.</p>`;
@@ -454,17 +465,19 @@ async function signAttestation() {
     out.innerHTML = `<div class="result-box"><div class="row"><span class="k">Signed</span><span class="v">message only, no transaction</span></div>
       <div class="row"><span class="k">Signature (hex)</span><span class="v small">${esc(sig.slice(0, 48))}…</span></div></div>`;
   } catch (err) {
-    out.innerHTML = `<div class="result-box"><p>Signing was not completed (${esc(err.message || "rejected")}). Nothing was sent anywhere.</p></div>`;
+    out.innerHTML = `<div class="result-box"><p>Signing stopped (${esc(err.message || "rejected")}). TailExit sent no transaction.</p></div>`;
   } finally { $("#signBtn").disabled = false; $("#signBtn").textContent = "Sign watchlist attestation"; }
 }
 
 /* ---------- Export ---------- */
+function csvCell(v) { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
 function exportCsv() {
   const rows = visibleRows();
+  if (!rows.length) { showBanner("No rows to export. Load markets or clear the search, then export again."); return; }
   const head = "id,symbol,name,price_usd,market_cap_usd,volume_24h_usd,vol_mcap_pct,change_7d_pct,position_usd,days_to_exit,exit_score,exit_grade,source,fetched_at";
-  const lines = rows.map((r) => [r.id, r.symbol, `"${r.name.replace(/"/g, '""')}"`, r.current_price, r.market_cap, r.total_volume,
+  const lines = rows.map((r) => [csvCell(r.id), csvCell(r.symbol), csvCell(r.name), r.current_price ?? "", r.market_cap ?? "", r.total_volume ?? "",
     (r.volRatio * 100).toFixed(3), r.chg7 ?? "", position(), isFinite(r.daysToExit) ? r.daysToExit.toFixed(2) : "",
-    r.score, r.grade, state.source, state.fetchedAt?.toISOString() || ""].join(","));
+    r.score, csvCell(r.grade), csvCell(state.source || ""), csvCell(state.fetchedAt?.toISOString() || "")].join(","));
   const blob = new Blob([[head, ...lines].join("\n")], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -513,7 +526,7 @@ $("#mintForm").addEventListener("submit", async (e) => {
   try { box.innerHTML = mintHtml(await checkMint(address)); }
   catch (err) { box.innerHTML = `<p>${/not found|not an SPL/i.test(err.message)
     ? esc(err.message) + ". Check the address and try again."
-    : "Solana public RPCs are refusing reads right now. Wait a minute and try again."}</p>`; }
+    : "The mint read failed (" + esc(err.message || "request failed") + "). Try again later."}</p>`; }
   finally { $("#mintBtn").disabled = false; $("#mintBtn").textContent = "Check mint"; }
 });
 
@@ -545,6 +558,7 @@ const PAGE_TITLES = { home: "TailExit: exit-liquidity risk for long-tail Solana 
   how: "How it works · TailExit", docs: "Docs · TailExit", roadmap: "Roadmap · TailExit", faq: "FAQ · TailExit" };
 function route() {
   const raw = location.hash || "#/";
+  if (raw === "#main") { const m = document.getElementById("main"); if (m) { m.focus({ preventScroll: true }); m.scrollIntoView(); } return; }
   const key = raw.startsWith("#/") ? raw.slice(1) : raw;
   const page = PAGES[key] || "home";
   document.querySelectorAll(".page").forEach((el) => { el.hidden = el.dataset.page !== page; });

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TailExit: exit-liquidity risk for long-tail Solana markets</title>
+<meta name="description" content="TailExit grades how hard it is to exit a long-tail Solana token or tokenized stock, using CoinGecko market data and Solana onchain mint checks.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314181A'/%3E%3Cpath d='M8 10h16M8 16h10M8 22h6' stroke='%23F7F7F5' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="TailExit home">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 10h18M7 16h11M7 22h6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg></span>
+    <span class="brand-name">TailExit</span>
+  </a>
+  <nav class="topnav" aria-label="Primary">
+    <a href="#markets">Markets</a>
+    <a href="#method">Method</a>
+    <a href="#docs">Docs</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <div class="topbar-actions">
+    <span id="dataStatus" class="data-status" role="status">Loading market data</span>
+    <button id="walletBtn" class="btn btn-ghost" type="button">Connect wallet</button>
+    <a class="btn btn-primary" href="#markets">Open markets</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Landing -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Long Tail hackathon entry, Analytics track</p>
+      <h1>Buying a long-tail token takes seconds. Leaving can take days.</h1>
+      <p class="lede">TailExit grades exit liquidity for Solana ecosystem tokens and tokenized stocks. Every grade is computed in your browser from CoinGecko market data, then checked against the token mint on Solana: who can still mint, who can freeze, and how concentrated the largest accounts are.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="#markets">Check a market</a>
+        <a class="btn btn-ghost btn-lg" href="#method">Read the method</a>
+      </div>
+      <p class="hero-note">Read-only by design. TailExit never asks you to send a transaction or move funds. Wallet connection is optional and only reads your SOL balance.</p>
+    </div>
+    <div class="hero-panel" aria-label="Live market summary">
+      <div class="panel-head">
+        <span>Market summary</span>
+        <span id="heroUpdated" class="mono muted">waiting for data</span>
+      </div>
+      <dl class="stat-grid">
+        <div><dt>Markets tracked</dt><dd id="statMarkets" class="mono">-</dd></div>
+        <div><dt>Combined market cap</dt><dd id="statMcap" class="mono">-</dd></div>
+        <div><dt>24h volume</dt><dd id="statVolume" class="mono">-</dd></div>
+        <div><dt>Graded C or worse</dt><dd id="statWeak" class="mono">-</dd></div>
+      </dl>
+      <div class="hero-worst">
+        <p class="panel-sub">Thinnest exits right now</p>
+        <ol id="worstList" class="worst-list"><li class="muted">Loading</li></ol>
+      </div>
+      <p class="panel-foot">Source: CoinGecko API. Grades are a liquidity screen, not investment advice.</p>
+    </div>
+  </section>
+
+  <section class="strip" aria-label="How it works">
+    <div class="strip-item"><span class="strip-num mono">01</span><h2>Pick a market</h2><p>Solana ecosystem, tokenized stocks (xStocks), or Solana meme coins. Fifty markets per universe, straight from CoinGecko categories.</p></div>
+    <div class="strip-item"><span class="strip-num mono">02</span><h2>Size your exit</h2><p>Enter a position size. TailExit shows what share of daily volume you would be, and how many days an exit takes at a stated participation rate.</p></div>
+    <div class="strip-item"><span class="strip-num mono">03</span><h2>Check the mint</h2><p>One click reads the mint account on Solana mainnet: mint authority, freeze authority, supply, decimals, largest accounts.</p></div>
+  </section>
+
+  <!-- App -->
+  <section id="markets" class="app">
+    <div class="app-head">
+      <div>
+        <h2>Markets</h2>
+        <p id="appSub" class="muted">Exit grades for the long tail. Click a row for the full report.</p>
+      </div>
+      <div class="app-tools">
+        <label class="field"><span>Position size (USD)</span>
+          <input id="positionInput" type="number" min="0" step="100" value="10000" inputmode="decimal">
+        </label>
+        <label class="field"><span>Participation rate</span>
+          <select id="participationSelect">
+            <option value="0.05">5% of daily volume</option>
+            <option value="0.10" selected>10% of daily volume</option>
+            <option value="0.25">25% of daily volume</option>
+          </select>
+        </label>
+        <label class="field"><span>Search</span>
+          <input id="searchInput" type="search" placeholder="Name or symbol">
+        </label>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Market universe">
+      <button role="tab" class="tab is-active" data-cat="solana-ecosystem" aria-selected="true">Solana ecosystem</button>
+      <button role="tab" class="tab" data-cat="xstocks-ecosystem" aria-selected="false">Tokenized stocks</button>
+      <button role="tab" class="tab" data-cat="solana-meme-coins" aria-selected="false">Solana meme</button>
+      <button role="tab" class="tab" data-cat="watchlist" aria-selected="false">Watchlist <span id="watchCount" class="mono muted">0</span></button>
+      <span class="tabs-spacer"></span>
+      <button id="refreshBtn" class="btn btn-ghost btn-sm" type="button">Refresh data</button>
+      <button id="exportBtn" class="btn btn-ghost btn-sm" type="button">Export CSV</button>
+    </div>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <div class="table-wrap">
+      <table class="markets-table" id="marketsTable">
+        <thead><tr>
+          <th class="col-asset">Asset</th>
+          <th class="num sortable" data-sort="current_price">Price</th>
+          <th class="num sortable" data-sort="market_cap">Market cap</th>
+          <th class="num sortable" data-sort="total_volume">24h volume</th>
+          <th class="num sortable" data-sort="volRatio">Vol / mcap</th>
+          <th class="num sortable" data-sort="chg7">7d</th>
+          <th class="num sortable" data-sort="daysToExit">Days to exit</th>
+          <th class="num sortable" data-sort="score">Exit grade</th>
+          <th class="col-watch"><span class="sr-only">Watchlist</span></th>
+        </tr></thead>
+        <tbody id="marketsBody">
+          <tr><td colspan="9" class="empty">Loading markets from CoinGecko</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-foot">Days to exit assumes you sell at the participation rate above, every day, at unchanged volume. Real exits move the price. That is the point of the grade. Data by <a href="https://www.coingecko.com/en/api" rel="noopener">CoinGecko</a>.</p>
+
+    <div class="app-grid">
+      <section class="card" id="mintCard" aria-labelledby="mintTitle">
+        <h3 id="mintTitle">Check any Solana mint</h3>
+        <p class="muted">Paste a mint address. TailExit reads the account from Solana mainnet RPC. Nothing is signed and nothing is sent.</p>
+        <form id="mintForm" class="inline-form">
+          <input id="mintInput" type="text" spellcheck="false" placeholder="Mint address, for example EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" aria-label="Solana mint address">
+          <button class="btn btn-primary" type="submit" id="mintBtn">Check mint</button>
+        </form>
+        <div id="mintResult" class="result-box" aria-live="polite"><p class="muted">No mint checked yet.</p></div>
+      </section>
+
+      <section class="card" aria-labelledby="walletTitle">
+        <h3 id="walletTitle">Wallet, read-only</h3>
+        <p class="muted">Connect a Solana wallet to see its SOL balance and sign a plain-text watchlist attestation. Signing a message moves no funds and grants no permissions.</p>
+        <div id="walletBox" class="result-box" aria-live="polite"><p class="muted">No wallet connected. The markets table works without one.</p></div>
+        <div class="card-actions">
+          <button id="signBtn" class="btn btn-ghost" type="button" disabled>Sign watchlist attestation</button>
+        </div>
+        <div id="signResult" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="keyTitle">
+        <h3 id="keyTitle">CoinGecko API key</h3>
+        <p class="muted">TailExit works on the public CoinGecko endpoints. If you have a Demo or Analyst key, paste it here. It is stored only in this browser and sent only to CoinGecko.</p>
+        <form id="keyForm" class="inline-form">
+          <input id="keyInput" type="password" spellcheck="false" placeholder="CG-..." aria-label="CoinGecko API key" autocomplete="off">
+          <select id="keyType" aria-label="Key type">
+            <option value="demo">Demo key</option>
+            <option value="pro">Analyst / Pro key</option>
+          </select>
+          <button class="btn btn-primary" type="submit">Save key</button>
+        </form>
+        <p id="keyStatus" class="muted small" aria-live="polite"></p>
+      </section>
+    </div>
+  </section>
+
+  <!-- Method -->
+  <section id="method" class="section">
+    <h2>Method and risk parameters</h2>
+    <p class="section-lede">The grade is a published formula, not a model. You can recompute every number on this page from the CoinGecko fields shown in the table.</p>
+    <div class="method-grid">
+      <div class="card">
+        <h3>Exit score, 0 to 100</h3>
+        <table class="params">
+          <tr><td>Volume / market cap</td><td class="mono">40 pts</td><td>Full marks at 10% daily turnover, scaled linearly below that.</td></tr>
+          <tr><td>Market cap size</td><td class="mono">25 pts</td><td>Log scale from $1M (0 pts) to $10B (full marks).</td></tr>
+          <tr><td>7d stability</td><td class="mono">20 pts</td><td>Full marks inside a 5% weekly move, zero at 60% or more.</td></tr>
+          <tr><td>Distance from ATH</td><td class="mono">15 pts</td><td>Full marks at the all-time high, zero at 95% below it.</td></tr>
+        </table>
+        <p class="small muted">Grades: A 80+, B 65+, C 50+, D 35+, E 20+, F below 20. Stablecoins will grade A. That is correct, and also why the meme and xStocks tabs exist.</p>
+      </div>
+      <div class="card">
+        <h3>Days to exit</h3>
+        <p class="mono formula">days = position / (24h volume x participation)</p>
+        <p>Participation is the share of daily volume you assume you can take without becoming the market. 10% is already aggressive for a thin token. The estimate holds volume and price constant, which real exits do not. Treat it as a floor, not a forecast.</p>
+        <h3 class="mt">Mint checks</h3>
+        <p>Read from Solana mainnet via <span class="mono">getAccountInfo</span> and <span class="mono">getTokenLargestAccounts</span>. A live mint authority means supply can grow. A live freeze authority means balances can be frozen. Neither is automatically a scam. Both belong in the decision.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="docs" class="section">
+    <h2>Docs</h2>
+    <div class="docs-grid">
+      <div class="card"><h3>Data sources</h3><p>CoinGecko API <span class="mono">/coins/markets</span> by category, <span class="mono">/coins/{id}</span> for the Solana mint address. Solana JSON-RPC mainnet-beta for mint and balance reads. Full endpoint list in the <a href="https://github.com/dogsme/tailexit#how-coingecko-api-is-used">README</a>.</p></div>
+      <div class="card"><h3>When data is stale</h3><p>If CoinGecko rate-limits the public endpoints, TailExit falls back to a snapshot captured from the same API and labels it with its capture time. It never invents numbers to fill a gap.</p></div>
+      <div class="card"><h3>What this is not</h3><p>Not a trading tool, not a recommendation, not a safety audit. A good exit grade says nothing about whether a token should exist. A bad one says leaving will hurt.</p></div>
+    </div>
+  </section>
+
+  <section id="roadmap" class="section">
+    <h2>Roadmap</h2>
+    <ol class="roadmap">
+      <li><span class="mono muted">Now</span><div><h3>Exit grades and mint checks</h3><p>Three CoinGecko universes, position sizing, watchlist, CSV export, read-only wallet.</p></div></li>
+      <li><span class="mono muted">Next</span><div><h3>Pool-level depth</h3><p>CoinGecko onchain endpoints for Solana pool reserves, so days-to-exit uses executable depth instead of reported volume.</p></div></li>
+      <li><span class="mono muted">Later</span><div><h3>Alerts and portfolio view</h3><p>Watch a wallet's actual holdings, grade the whole book, alert when a grade drops two bands.</p></div></li>
+    </ol>
+    <p class="small muted">Roadmap items are intentions, not commitments. Nothing here has users, revenue, or traction to report yet.</p>
+  </section>
+
+  <section id="faq" class="section">
+    <h2>FAQ</h2>
+    <details><summary>Do I need a wallet or an API key?</summary><p>No. The table, grades, sizing, and mint checks work with neither. A key only raises CoinGecko rate limits. A wallet only adds your SOL balance and message signing.</p></details>
+    <details><summary>Can TailExit move my funds?</summary><p>No. There is no transaction code in this app. The only signature it can request is a plain-text message attesting to your watchlist, which authorizes nothing onchain.</p></details>
+    <details><summary>Why does a token I like grade badly?</summary><p>Usually volume. If daily volume is 0.2% of market cap, a position worth 1% of market cap needs five days at full participation, and far longer at a sane rate. The grade is about the exit, not the project.</p></details>
+    <details><summary>Where do the numbers come from?</summary><p>CoinGecko market data, refreshed on load and on demand, with the fetch time shown in the header. Mint data comes from Solana mainnet RPC at click time. Attribution and endpoints are in the README.</p></details>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-grid">
+    <div>
+      <p class="brand-name">TailExit</p>
+      <p class="muted small">Built for the Long Tail hackathon by CoinGecko API and Superteam, Analytics track. Solo build, December 2026.</p>
+    </div>
+    <div>
+      <p class="footer-head">Project</p>
+      <a href="https://github.com/dogsme/tailexit">GitHub repository</a>
+      <a href="#method">Method</a>
+      <a href="#roadmap">Roadmap</a>
+    </div>
+    <div>
+      <p class="footer-head">Data</p>
+      <a href="https://www.coingecko.com/en/api">CoinGecko API</a>
+      <a href="https://solana.com/docs/rpc">Solana RPC docs</a>
+      <a href="https://superteam.fun/earn/hackathon/long-tail">Long Tail hackathon</a>
+    </div>
+  </div>
+  <p class="small-print">Small print: TailExit is an analytics screen. Grades are computed from public market data with the formula published above and will be wrong whenever the underlying volume is wrong, wash-traded, or stale. Nothing on this page is investment advice, a recommendation, or a promise about any token. Verify mint authorities and pool depth yourself before sizing a position you cannot exit.</p>
+</footer>
+
+<div id="drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <div class="drawer-panel">
+    <button id="drawerClose" class="btn btn-ghost btn-sm drawer-close" type="button">Close</button>
+    <div id="drawerBody"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

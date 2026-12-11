@@ -76,7 +76,6 @@ async function cgFetch(path) {
   return res.json();
 }
 async function loadMarkets() {
-  setStatus("Loading market data", "");
   $("#refreshBtn").disabled = true;
   try {
     const out = {};
@@ -93,17 +92,12 @@ async function loadMarkets() {
       showBanner(`CoinGecko public endpoints are rate-limiting this browser (${esc(err.message)}). Showing a snapshot captured from the same API on ${state.fetchedAt.toLocaleString()}. Add a free Demo key below, or wait a minute and refresh.`);
     } catch {
       $("#marketsBody").innerHTML = `<tr><td colspan="9" class="empty">Could not load market data (${esc(err.message)}). Check your connection and refresh.</td></tr>`;
-      setStatus("Data unavailable", "is-stale");
       $("#refreshBtn").disabled = false;
       return;
     }
   }
   $("#refreshBtn").disabled = false;
   renderAll();
-}
-function setStatus(text, cls) {
-  const el = $("#dataStatus");
-  el.textContent = text; el.className = "data-status " + cls;
 }
 function showBanner(html) { const b = $("#banner"); b.innerHTML = html; b.hidden = false; }
 function hideBanner() { $("#banner").hidden = true; }
@@ -173,9 +167,6 @@ function renderHero() {
   const worst = [...rows].filter((r) => r.market_cap > 1e6).sort((a, b) => a.score - b.score).slice(0, 5);
   $("#worstList").innerHTML = worst.map((r) =>
     `<li><span>${esc(r.name)} <span class="asset-sym">${esc(r.symbol)}</span></span><span class="mono">${r.grade} · ${r.score}</span></li>`).join("");
-  const when = state.fetchedAt ? state.fetchedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  $("#heroUpdated").textContent = state.source === "live" ? "live, fetched " + when : "snapshot, " + state.fetchedAt.toLocaleString();
-  setStatus(state.source === "live" ? "Live CoinGecko data · " + when : "Snapshot data · see banner", state.source === "live" ? "is-live" : "is-stale");
 }
 function renderAll() {
   $("#watchCount").textContent = state.watchlist.size;

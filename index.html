@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314181A'/%3E%3Cpath d='M8 10h16M8 16h10M8 22h6' stroke='%23F7F7F5' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <header class="topbar">
@@ -260,6 +260,27 @@
   </div>
 </div>
 
-<script src="app.js"></script>
+<script>
+/* Inline page router: runs even if app.js is stale-cached or fails to load,
+   so nav clicks always switch pages. app.js re-runs the same logic idempotently. */
+(function () {
+  var PAGES = { "": "home", "/": "home", "/app": "app", "/how": "how", "/docs": "docs", "/roadmap": "roadmap", "/faq": "faq",
+                "#markets": "app", "#method": "how", "#top": "home" };
+  var TITLES = { home: "TailExit: exit-liquidity risk for long-tail Solana markets", app: "App · TailExit",
+    how: "How it works · TailExit", docs: "Docs · TailExit", roadmap: "Roadmap · TailExit", faq: "FAQ · TailExit" };
+  function route() {
+    var raw = location.hash || "#/";
+    var key = raw.indexOf("#/") === 0 ? raw.slice(1) : raw;
+    var page = PAGES[key] || "home";
+    document.querySelectorAll(".page").forEach(function (el) { el.hidden = el.getAttribute("data-page") !== page; });
+    document.querySelectorAll("[data-nav]").forEach(function (a) { a.classList.toggle("is-active", a.getAttribute("data-nav") === page); });
+    document.title = TITLES[page];
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

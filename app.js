@@ -163,7 +163,7 @@ function renderTable() {
   body.querySelectorAll("[data-watch]").forEach((btn) => btn.addEventListener("click", () => toggleWatch(btn.dataset.watch)));
 }
 const CAT_LABELS = { "solana-ecosystem": "Solana ecosystem", "xstocks-ecosystem": "Tokenized stocks", "solana-meme-coins": "Solana meme" };
-const GRADE_COLORS = { A: "#0B6B4F", B: "#4E8A6D", C: "#C99A2C", D: "#C96A2C", E: "#B3261E", F: "#6E1410" };
+const GRADE_COLORS = { A: "#63A96B", B: "#A3B75A", C: "#E0B23E", D: "#DE7A2E", E: "#D64533", F: "#93301F" };
 function uniqueRows() {
   const seen = new Map();
   for (const cat of CATEGORIES) for (const r of state.data[cat] || []) seen.set(r.id, enrich(r));

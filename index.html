@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TailExit: exit-liquidity risk for long-tail Solana markets</title>
 <meta name="description" content="Know the cost of leaving before you enter. TailExit grades exit liquidity A to F for long-tail Solana tokens and tokenized stocks, from CoinGecko market data and Solana mint checks.">
-<meta name="theme-color" content="#14181A">
+<meta name="theme-color" content="#04262B">
 <link rel="canonical" href="https://dogsme.github.io/tailexit/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="TailExit: exit-liquidity risk for long-tail Solana markets">
@@ -23,15 +23,15 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=6">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="topbar">
   <a class="brand" href="#/" aria-label="TailExit home">
-    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 10h18M7 16h11M7 22h6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg></span>
-    <span class="brand-name">TailExit</span>
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12.5" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 3"/><circle cx="16" cy="16" r="7" stroke="currentColor" stroke-width="1" opacity=".55"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5" stroke="currentColor" stroke-width="1.6"/><path d="M16 16 L23 9" stroke="#D64533" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="16" r="1.8" fill="currentColor"/></svg></span>
+    <span><span class="brand-name">TailExit</span><span class="brand-sub">Exit chart · Solana</span></span>
   </a>
   <nav class="topnav" aria-label="Primary">
     <a href="#/app" data-nav="app">App</a>
@@ -49,19 +49,44 @@
 <main id="main">
   <div class="page" data-page="home">
   <section class="hero">
+    <svg class="radar" viewBox="0 0 680 680" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="rgba(237,227,204,.28)">
+        <circle cx="340" cy="340" r="330" stroke-width="1.4"/>
+        <circle cx="340" cy="340" r="252" stroke-dasharray="4 6"/>
+        <circle cx="340" cy="340" r="176"/>
+        <circle cx="340" cy="340" r="102" stroke-dasharray="4 6"/>
+        <circle cx="340" cy="340" r="38"/>
+        <path d="M340 10v660M10 340h660" stroke="rgba(237,227,204,.16)"/>
+        <path d="M107 107l466 466M573 107L107 573" stroke="rgba(237,227,204,.1)"/>
+      </g>
+      <g stroke="rgba(237,227,204,.5)" stroke-width="1.4"><line x1="658" y1="340" x2="670" y2="340"/><line x1="653" y1="424" x2="659" y2="425"/><line x1="621" y1="502" x2="626" y2="505"/><line x1="565" y1="565" x2="573" y2="573"/><line x1="502" y1="621" x2="505" y2="626"/><line x1="424" y1="653" x2="425" y2="659"/><line x1="340" y1="658" x2="340" y2="670"/><line x1="256" y1="653" x2="255" y2="659"/><line x1="178" y1="621" x2="175" y2="626"/><line x1="115" y1="565" x2="107" y2="573"/><line x1="59" y1="502" x2="54" y2="505"/><line x1="27" y1="424" x2="21" y2="425"/><line x1="22" y1="340" x2="10" y2="340"/><line x1="27" y1="256" x2="21" y2="255"/><line x1="59" y1="178" x2="54" y2="175"/><line x1="115" y1="115" x2="107" y2="107"/><line x1="178" y1="59" x2="175" y2="54"/><line x1="256" y1="27" x2="255" y2="21"/><line x1="340" y1="22" x2="340" y2="10"/><line x1="424" y1="27" x2="425" y2="21"/><line x1="502" y1="59" x2="505" y2="54"/><line x1="565" y1="115" x2="573" y2="107"/><line x1="621" y1="178" x2="626" y2="175"/><line x1="653" y1="256" x2="659" y2="255"/></g>
+      <g class="sweep"><path d="M340 340 L340 14 A326 326 0 0 1 503 57 Z" fill="rgba(232,163,61,.13)"/><line x1="340" y1="340" x2="340" y2="14" stroke="#E8A33D" stroke-width="2"/></g>
+      <polyline points="168,250 238,452 340,340 452,196 560,150" fill="none" stroke="#E8A33D" stroke-width="1.6" stroke-dasharray="7 6" opacity=".85"/>
+      <g font-family="IBM Plex Mono,monospace" font-size="15" font-weight="600"><circle cx="452" cy="196" r="6" fill="#63A96B"/><circle cx="452" cy="196" r="13" fill="none" stroke="#63A96B" stroke-width="1" opacity=".6"/><text x="470" y="200" fill="#63A96B">A</text><circle cx="520" cy="300" r="6" fill="#E0B23E"/><circle cx="520" cy="300" r="13" fill="none" stroke="#E0B23E" stroke-width="1" opacity=".6"/><text x="538" y="304" fill="#E0B23E">C</text><circle cx="238" cy="452" r="6" fill="#DE7A2E"/><circle cx="238" cy="452" r="13" fill="none" stroke="#DE7A2E" stroke-width="1" opacity=".6"/><text x="256" y="456" fill="#DE7A2E">D</text><circle cx="168" cy="250" r="6" fill="#D64533"/><circle cx="168" cy="250" r="13" fill="none" stroke="#D64533" stroke-width="1" opacity=".6"/><text x="186" y="254" fill="#D64533">F</text><circle cx="420" cy="492" r="6" fill="#A3B75A"/><circle cx="420" cy="492" r="13" fill="none" stroke="#A3B75A" stroke-width="1" opacity=".6"/><text x="438" y="496" fill="#A3B75A">B</text></g>
+      <g font-family="IBM Plex Mono,monospace" font-size="13" fill="rgba(237,227,204,.65)" letter-spacing="3">
+        <text x="332" y="34">N</text><text x="640" y="345">E</text><text x="333" y="660">S</text><text x="22" y="345">W</text>
+      </g>
+      <g><rect x="548" y="122" width="58" height="24" fill="#E8A33D"/><text x="577" y="139" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="13" font-weight="600" letter-spacing="2" fill="#261803">EXIT</text></g>
+      <circle cx="340" cy="340" r="4" fill="#EDE3CC"/>
+    </svg>
+    <span class="hero-coord hc-tl" aria-hidden="true">BRG 042&deg; &middot; RNG 50</span>
+    <span class="hero-coord hc-tr" aria-hidden="true">SECTOR SOL &middot; CHART 01</span>
+    <span class="hero-coord hc-bl" aria-hidden="true">SCALE 1 : EXIT DAYS</span>
+    <span class="hero-coord hc-br" aria-hidden="true">DATUM COINGECKO + SOLANA RPC</span>
     <div class="hero-copy">
-      <p class="eyebrow">Exit-liquidity risk analytics for Solana markets</p>
-      <h1>Know the cost of leaving before you enter.</h1>
+      <p class="eyebrow">Sector scan · Exit-liquidity risk for Solana markets</p>
+      <h1>Know the cost of <em>leaving</em> before you enter.</h1>
       <p class="lede">A price quote tells you what a token trades at, not whether your size can get out. TailExit grades that exit A to F across Solana ecosystem tokens, tokenized stocks, and meme coins, sizes it in days for your position, then checks the mint on Solana: who can still mint, who can freeze, and how much supply the largest accounts hold.</p>
       <div class="hero-actions">
         <a class="btn btn-primary btn-lg" href="#/app">Launch App</a>
         <a class="btn btn-ghost btn-lg" href="#/docs">Read the formula</a>
       </div>
+      <p class="hero-readout mono" aria-hidden="true"><span>FORMULA 40/25/20/15</span><span>UNIVERSES 03</span><span>GRADES A-F</span><span>MINT CHECK ONCHAIN</span></p>
       <p class="hero-note">Read-only by design. No transaction code, no custody, no account. The formula is published, the source is open, and every number below is computed in your browser from the data it names.</p>
     </div>
     <div class="hero-panel" aria-label="Market summary">
       <div class="panel-head">
-        <span>Market summary</span><span class="mono muted" id="statUpdated">Loading data</span>
+        <span>Market summary · all sectors</span><span class="mono muted" id="statUpdated">Loading data</span>
       </div>
       <dl class="stat-grid">
         <div><dt>Markets tracked</dt><dd id="statMarkets" class="mono">-</dd></div>
@@ -83,9 +108,21 @@
     </div>
   </section>
 
+  <div class="hazard-band" aria-label="Exit grade terrain scale, A open water to F no exit">
+    <div class="hazard-track" aria-hidden="true">
+      <div class="hazard-seg ha"><b>A</b><span>Open water</span><span class="hazard-range">80-100</span></div>
+      <div class="hazard-seg hb"><b>B</b><span>Passable</span><span class="hazard-range">65-79</span></div>
+      <div class="hazard-seg hc"><b>C</b><span>Shoals</span><span class="hazard-range">50-64</span></div>
+      <div class="hazard-seg hd"><b>D</b><span>Reef</span><span class="hazard-range">35-49</span></div>
+      <div class="hazard-seg he"><b>E</b><span>Breakers</span><span class="hazard-range">20-34</span></div>
+      <div class="hazard-seg hf"><b>F</b><span>No exit</span><span class="hazard-range">0-19</span></div>
+    </div>
+    <p class="hazard-caption"><span>Fig. 01 · Grade terrain profile</span><span>Exit hazard rises A to F · score 100 to 0</span></p>
+  </div>
+
   <section class="section home-section" aria-labelledby="previewTitle">
     <div class="section-head">
-      <div><p class="eyebrow">The product, on current data</p><h2 id="previewTitle">One market from each grade band</h2></div>
+      <div><p class="eyebrow">Sector 01 · The product, on current data</p><h2 id="previewTitle">One market from each grade band</h2></div>
       <p class="section-lede">Not a mockup. These rows are drawn from the same load as the summary above, one representative market per grade. Select a row to see exactly where its score came from, or open the full report in the app.</p>
     </div>
     <div class="preview-grid">
@@ -105,7 +142,7 @@
 
   <section class="section home-section" aria-labelledby="universesTitle">
     <div class="section-head">
-      <div><p class="eyebrow">Coverage</p><h2 id="universesTitle">Three universes, graded the same way</h2></div>
+      <div><p class="eyebrow">Sector 02 · Coverage</p><h2 id="universesTitle">Three universes, graded the same way</h2></div>
       <p class="section-lede">Fifty markets per CoinGecko category, deduplicated for the summary. Same formula in every universe, so a meme coin and a tokenized stock can be compared on the exit alone.</p>
     </div>
     <div class="universe-grid" id="universeGrid"><p class="muted">Loading universes</p></div>
@@ -113,7 +150,7 @@
 
   <section class="section home-section" aria-labelledby="trustTitle">
     <div class="section-head">
-      <div><p class="eyebrow">Why you can check it</p><h2 id="trustTitle">An open formula, not a black box</h2></div>
+      <div><p class="eyebrow">Sector 03 · Why you can check it</p><h2 id="trustTitle">An open formula, not a black box</h2></div>
       <p class="section-lede">Four published inputs, fixed weights, no model to trust. If you disagree with a grade, the breakdown shows which input to argue with.</p>
     </div>
     <div class="trust-grid">
@@ -144,7 +181,7 @@
   <section id="markets" class="app">
     <div class="app-head">
       <div>
-        <p class="eyebrow">App</p><h2>Markets</h2>
+        <p class="eyebrow">App · Exit chart</p><h2>Markets</h2>
         <p id="appSub" class="muted">Exit grades for long-tail markets. Click a row for the full report.</p>
       </div>
       <div class="app-tools">
@@ -236,7 +273,7 @@
   </div>
 
   <div class="page" data-page="how" hidden>
-  <section class="section page-head"><p class="eyebrow">How it works</p><h2>From grade to mint check in three steps</h2></section>
+  <section class="section page-head"><p class="eyebrow">Route · How it works</p><h2>From grade to mint check in three steps</h2></section>
 <section class="strip" aria-label="How it works">
     <div class="strip-item"><span class="strip-num mono">01</span><h2>Pick a market</h2><p>Solana ecosystem, tokenized stocks (xStocks), or Solana meme coins. Fifty markets per universe, straight from CoinGecko categories.</p></div>
     <div class="strip-item"><span class="strip-num mono">02</span><h2>Size your exit</h2><p>Enter a position size. TailExit shows what share of daily volume you would be, and how many days an exit takes at a stated participation rate.</p></div>
@@ -270,7 +307,7 @@
 
   <div class="page" data-page="docs" hidden>
   <section id="docs" class="section">
-    <p class="eyebrow">Docs</p><h2>Data, method, and limits</h2>
+    <p class="eyebrow">Chart legend · Docs</p><h2>Data, method, and limits</h2>
     <p class="section-lede">Everything needed to recompute a TailExit grade by hand, judge where it can mislead, and reproduce the data behind it. The implementation is <a href="https://github.com/dogsme/tailexit/blob/main/app.js">app.js</a>; this page and that file are kept in sync.</p>
     <div class="docs-layout">
       <nav class="docs-nav" aria-label="Docs sections">
@@ -338,7 +375,7 @@
 
   <div class="page" data-page="roadmap" hidden>
   <section id="roadmap" class="section">
-    <p class="eyebrow">Roadmap</p><h2>Where TailExit goes next</h2>
+    <p class="eyebrow">Course ahead · Roadmap</p><h2>Where TailExit goes next</h2>
     <ol class="roadmap">
       <li><span class="mono muted">Now</span><div><h3>Exit grades and mint checks</h3><p>Three CoinGecko universes graded A to F, position sizing in days, per-market score breakdowns, Solana mint and concentration checks, watchlist, CSV export with source and fetch time, read-only wallet. Shipped and running on this page.</p></div></li>
       <li><span class="mono muted">Next</span><div><h3>Pool-level executable depth</h3><p>CoinGecko onchain data for Solana pool reserves, so days-to-exit can be quoted against depth you could actually sell into, not reported volume. Done when a report shows both figures side by side and explains any large gap between them.</p></div></li>
@@ -353,7 +390,7 @@
 
   <div class="page" data-page="faq" hidden>
   <section id="faq" class="section">
-    <p class="eyebrow">FAQ</p><h2>Common questions</h2>
+    <p class="eyebrow">Signals · FAQ</p><h2>Common questions</h2>
     <details><summary>Do I need a wallet or an API key?</summary><p>No. The table, grades, sizing, and mint checks work with neither. A key only raises CoinGecko rate limits. A wallet only adds your SOL balance and message signing.</p></details>
     <details><summary>Can TailExit move my funds?</summary><p>No. There is no transaction code in this app. The only signature it can request is a plain-text message attesting to your watchlist, which authorizes nothing onchain.</p></details>
     <details><summary>Why does a token I like grade badly?</summary><p>Usually volume. If daily volume is 0.2% of market cap, a position worth 1% of market cap needs five days at full participation, and far longer at a sane rate. The grade is about the exit, not the project.</p></details>
@@ -421,6 +458,6 @@
   route();
 })();
 </script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

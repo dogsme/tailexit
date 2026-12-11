@@ -3,7 +3,14 @@
    No transaction code exists in this file. The only signature it can
    request is a plain-text message. */
 const $ = (s) => document.querySelector(s);
-const RPC = "https://api.mainnet-beta.solana.com";
+/* Public no-key Solana RPCs, tried in order. The solana.com endpoints
+   return 403 "Access forbidden" to browser origins, so publicnode leads. */
+const RPCS = [
+  "https://solana-rpc.publicnode.com",
+  "https://api.mainnet.solana.com",
+  "https://api.mainnet-beta.solana.com",
+];
+let rpcIndex = 0;
 const CATEGORIES = ["solana-ecosystem", "xstocks-ecosystem", "solana-meme-coins"];
 
 const state = {
@@ -244,19 +251,37 @@ async function openDrawer(id) {
     if (target) target.innerHTML = mintHtml(info);
   } catch (err) {
     const box = $("#drawerMint");
-    if (box) box.innerHTML = `<p class="muted">Mint lookup failed (${esc(err.message)}). The market grade above is unaffected.</p>`;
+    if (box) box.innerHTML = `<p class="muted">${rpcBusy(err)
+      ? "Solana public RPCs are refusing reads right now, so mint authorities could not be checked. The market grade above is unaffected. Try again in a minute."
+      : "Mint details could not be loaded right now. The market grade above is unaffected."}</p>`;
   }
 }
 function closeDrawer() { $("#drawer").hidden = true; document.body.style.overflow = ""; }
 
 /* ---------- Solana RPC ---------- */
 async function rpc(method, params) {
-  const res = await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
-  const json = await res.json();
-  if (json.error) throw new Error(json.error.message || "RPC error");
-  return json.result;
+  let lastErr = null;
+  for (let attempt = 0; attempt < RPCS.length; attempt++) {
+    const url = RPCS[(rpcIndex + attempt) % RPCS.length];
+    try {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        signal: AbortSignal.timeout(12000) });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || json?.error) {
+        const msg = json?.error?.message || ("HTTP " + res.status);
+        /* A method the public endpoints refuse (403 / blocked) will fail
+           everywhere; still try the rest, then surface one clean error. */
+        lastErr = new Error(msg);
+        continue;
+      }
+      rpcIndex = (rpcIndex + attempt) % RPCS.length; // stick with what works
+      return json.result;
+    } catch (err) { lastErr = err; }
+  }
+  throw lastErr || new Error("Solana RPC unreachable");
 }
+const rpcBusy = (err) => /forbidden|blocked|403|429|rate|too many/i.test(err?.message || "");
 async function checkMint(address) {
   const info = await rpc("getAccountInfo", [address, { encoding: "jsonParsed" }]);
   if (!info.value) throw new Error("Account not found on Solana mainnet");
@@ -284,7 +309,7 @@ function mintHtml(info) {
       info.largest.slice(0, 5).map((a) =>
         `<div class="row"><span class="k mono small">${esc(a.address.slice(0, 6))}…${esc(a.address.slice(-4))}</span><span class="v">${a.share.toFixed(2)}%</span></div>`).join("");
   } else {
-    largest = `<div class="row"><span class="k">Largest accounts</span><span class="v">unavailable (${esc(info.largestError || "RPC limit")})</span></div>`;
+    largest = `<div class="row"><span class="k">Holder concentration</span><span class="v">not available from public RPC</span></div>`;
   }
   return `<div class="result-box">
     <div class="row"><span class="k">Mint authority</span><span class="v">${flag(info.mintAuthority, "live: supply can grow")}</span></div>
@@ -390,7 +415,9 @@ $("#mintForm").addEventListener("submit", async (e) => {
   $("#mintBtn").disabled = true; $("#mintBtn").textContent = "Reading mint";
   box.innerHTML = `<p class="muted">Reading ${esc(address)} from Solana mainnet.</p>`;
   try { box.innerHTML = mintHtml(await checkMint(address)); }
-  catch (err) { box.innerHTML = `<p>Mint check failed: ${esc(err.message)}. The public RPC rate-limits some calls. Wait a few seconds and retry.</p>`; }
+  catch (err) { box.innerHTML = `<p>${/not found|not an SPL/i.test(err.message)
+    ? esc(err.message) + ". Check the address and try again."
+    : "Solana public RPCs are refusing reads right now. Wait a minute and try again."}</p>`; }
   finally { $("#mintBtn").disabled = false; $("#mintBtn").textContent = "Check mint"; }
 });
 

@@ -305,7 +305,7 @@ async function connectWallet() {
   const provider = solanaProvider();
   if (!provider) {
     $("#walletBox").innerHTML = `<p>No Solana wallet found in this browser. Install Phantom or another Solana wallet, or keep using TailExit without one. Nothing here requires a wallet.</p>`;
-    document.querySelector("#walletTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+    location.hash = "#/app"; document.querySelector("#walletTitle").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
   btn.disabled = true; btn.textContent = "Connecting";
@@ -414,3 +414,21 @@ if (localStorage.getItem("tailexit.cgkey")) {
 }
 
 loadMarkets();
+
+/* ---------- Page router (hash routes) ---------- */
+const PAGES = { "": "home", "/": "home", "/app": "app", "/how": "how", "/docs": "docs", "/roadmap": "roadmap", "/faq": "faq",
+                "#markets": "app", "#method": "how", "#top": "home" };
+const PAGE_TITLES = { home: "TailExit: exit-liquidity risk for long-tail Solana markets", app: "App · TailExit",
+  how: "How it works · TailExit", docs: "Docs · TailExit", roadmap: "Roadmap · TailExit", faq: "FAQ · TailExit" };
+function route() {
+  const raw = location.hash || "#/";
+  const key = raw.startsWith("#/") ? raw.slice(1) : raw;
+  const page = PAGES[key] || "home";
+  document.querySelectorAll(".page").forEach((el) => { el.hidden = el.dataset.page !== page; });
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("is-active", a.dataset.nav === page));
+  document.title = PAGE_TITLES[page];
+  closeDrawer();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+route();

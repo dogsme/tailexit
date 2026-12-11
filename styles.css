@@ -185,3 +185,12 @@ details p{color:var(--ink-2);margin-top:8px;max-width:75ch}
   .hero,.app,.section,.footer{padding-left:20px;padding-right:20px}
   .strip{padding-left:20px;padding-right:20px}
 }
+
+/* Pages (hash routes) */
+.page[hidden]{display:none}
+.topnav a.is-active{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent);padding-bottom:2px}
+.page-head{padding-bottom:8px;border-top:none}
+.page-head h2{font-size:36px;max-width:22ch}
+[data-page="how"] .strip{padding-top:32px;padding-bottom:8px}
+[data-page="app"] .app{padding-top:40px}
+[data-page="docs"] .section,[data-page="roadmap"] .section,[data-page="faq"] .section{border-top:none;padding-top:48px}

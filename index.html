@@ -12,33 +12,33 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#top" aria-label="TailExit home">
+  <a class="brand" href="#/" aria-label="TailExit home">
     <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 10h18M7 16h11M7 22h6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg></span>
     <span class="brand-name">TailExit</span>
   </a>
   <nav class="topnav" aria-label="Primary">
-    <a href="#markets">Markets</a>
-    <a href="#method">Method</a>
-    <a href="#docs">Docs</a>
-    <a href="#roadmap">Roadmap</a>
-    <a href="#faq">FAQ</a>
+    <a href="#/app" data-nav="app">App</a>
+    <a href="#/how" data-nav="how">How it works</a>
+    <a href="#/docs" data-nav="docs">Docs</a>
+    <a href="#/roadmap" data-nav="roadmap">Roadmap</a>
+    <a href="#/faq" data-nav="faq">FAQ</a>
   </nav>
   <div class="topbar-actions">
     <button id="walletBtn" class="btn btn-ghost" type="button">Connect wallet</button>
-    <a class="btn btn-primary" href="#markets">Open markets</a>
+    <a class="btn btn-primary" href="#/app">Launch App</a>
   </div>
 </header>
 
 <main id="top">
-  <!-- Landing -->
+  <div class="page" data-page="home">
   <section class="hero">
     <div class="hero-copy">
       <p class="eyebrow">Long Tail hackathon entry, Analytics track</p>
       <h1>Buying a long-tail token takes seconds. Leaving can take days.</h1>
       <p class="lede">TailExit grades exit liquidity for Solana ecosystem tokens and tokenized stocks. Every grade is computed in your browser from CoinGecko market data, then checked against the token mint on Solana: who can still mint, who can freeze, and how concentrated the largest accounts are.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary btn-lg" href="#markets">Check a market</a>
-        <a class="btn btn-ghost btn-lg" href="#method">Read the method</a>
+        <a class="btn btn-primary btn-lg" href="#/app">Launch App</a>
+        <a class="btn btn-ghost btn-lg" href="#/how">How it works</a>
       </div>
       <p class="hero-note">Read-only by design. TailExit never asks you to send a transaction or move funds. Wallet connection is optional and only reads your SOL balance.</p>
     </div>
@@ -60,13 +60,10 @@
     </div>
   </section>
 
-  <section class="strip" aria-label="How it works">
-    <div class="strip-item"><span class="strip-num mono">01</span><h2>Pick a market</h2><p>Solana ecosystem, tokenized stocks (xStocks), or Solana meme coins. Fifty markets per universe, straight from CoinGecko categories.</p></div>
-    <div class="strip-item"><span class="strip-num mono">02</span><h2>Size your exit</h2><p>Enter a position size. TailExit shows what share of daily volume you would be, and how many days an exit takes at a stated participation rate.</p></div>
-    <div class="strip-item"><span class="strip-num mono">03</span><h2>Check the mint</h2><p>One click reads the mint account on Solana mainnet: mint authority, freeze authority, supply, decimals, largest accounts.</p></div>
-  </section>
 
-  <!-- App -->
+  </div>
+
+  <div class="page" data-page="app" hidden>
   <section id="markets" class="app">
     <div class="app-head">
       <div>
@@ -159,7 +156,15 @@
     </div>
   </section>
 
-  <!-- Method -->
+  </div>
+
+  <div class="page" data-page="how" hidden>
+  <section class="section page-head"><p class="eyebrow">How it works</p><h2>From grade to mint check in three steps</h2></section>
+<section class="strip" aria-label="How it works">
+    <div class="strip-item"><span class="strip-num mono">01</span><h2>Pick a market</h2><p>Solana ecosystem, tokenized stocks (xStocks), or Solana meme coins. Fifty markets per universe, straight from CoinGecko categories.</p></div>
+    <div class="strip-item"><span class="strip-num mono">02</span><h2>Size your exit</h2><p>Enter a position size. TailExit shows what share of daily volume you would be, and how many days an exit takes at a stated participation rate.</p></div>
+    <div class="strip-item"><span class="strip-num mono">03</span><h2>Check the mint</h2><p>One click reads the mint account on Solana mainnet: mint authority, freeze authority, supply, decimals, largest accounts.</p></div>
+  </section>
   <section id="method" class="section">
     <h2>Method and risk parameters</h2>
     <p class="section-lede">The grade is a published formula, not a model. You can recompute every number on this page from the CoinGecko fields shown in the table.</p>
@@ -184,6 +189,9 @@
     </div>
   </section>
 
+  </div>
+
+  <div class="page" data-page="docs" hidden>
   <section id="docs" class="section">
     <h2>Docs</h2>
     <div class="docs-grid">
@@ -193,6 +201,9 @@
     </div>
   </section>
 
+  </div>
+
+  <div class="page" data-page="roadmap" hidden>
   <section id="roadmap" class="section">
     <h2>Roadmap</h2>
     <ol class="roadmap">
@@ -203,6 +214,9 @@
     <p class="small muted">Roadmap items are intentions, not commitments. Nothing here has users, revenue, or traction to report yet.</p>
   </section>
 
+  </div>
+
+  <div class="page" data-page="faq" hidden>
   <section id="faq" class="section">
     <h2>FAQ</h2>
     <details><summary>Do I need a wallet or an API key?</summary><p>No. The table, grades, sizing, and mint checks work with neither. A key only raises CoinGecko rate limits. A wallet only adds your SOL balance and message signing.</p></details>
@@ -210,6 +224,7 @@
     <details><summary>Why does a token I like grade badly?</summary><p>Usually volume. If daily volume is 0.2% of market cap, a position worth 1% of market cap needs five days at full participation, and far longer at a sane rate. The grade is about the exit, not the project.</p></details>
     <details><summary>Where do the numbers come from?</summary><p>CoinGecko market data, refreshed on load and on demand, with the fetch time shown in the header. Mint data comes from Solana mainnet RPC at click time. Attribution and endpoints are in the README.</p></details>
   </section>
+  </div>
 </main>
 
 <footer class="footer">
@@ -221,8 +236,11 @@
     <div>
       <p class="footer-head">Project</p>
       <a href="https://github.com/dogsme/tailexit">GitHub repository</a>
-      <a href="#method">Method</a>
-      <a href="#roadmap">Roadmap</a>
+      <a href="#/how">How it works</a>
+      <a href="#/roadmap">Roadmap</a>
+      <a href="#/docs">Docs</a>
+      <a href="#/faq">FAQ</a>
+      <a href="#/app">Launch App</a>
     </div>
     <div>
       <p class="footer-head">Data</p>
